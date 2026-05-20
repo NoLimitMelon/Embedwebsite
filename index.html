@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discohook Clone</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-[#313338] text-[#dbdee1] min-h-screen antialiased font-sans">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        function App() {
+            // Webhook Configuration State
+            const [webhookUrl, setWebhookUrl] = useState('');
+            
+            // Discord Payload State
+            const [payload, setPayload] = useState({
+                username: 'Webhook Bot',
+                avatar_url: 'https://i.imgur.com/4M24Nqn.png',
+                content: 'Hello, this is a normal message content!',
+                embeds: [
+                    {
+                        title: 'Embed Title',
+                        description: 'This is the main body description of your embed.',
+                        color: 3447003, // Decimal for Discord Blue (#3498db)
+                        fields: [
+                            { name: 'Field 1', value: 'Value 1', inline: true },
+                            { name: 'Field 2', value: 'Value 2', inline: true }
+                        ]
+                    }
+                ]
+            });
+
+            // Helper to handle simple text state updates
+            const handleTextChange = (key, value) => {
+                setPayload(prev => ({ ...prev, [key]: value }));
+            };
+
+            // Helper to update specific fields in the first embed
+            const handleEmbedChange = (key, value) => {
+                setPayload(prev => {
+                    const newEmbeds = [...prev.embeds];
+                    if (newEmbeds.length === 0) {
+                        newEmbeds.push({ title: '', description: '', color: 0, fields: [] });
+                    }
+                    newEmbeds[0] = { ...newEmbeds[0], [key]: value };
+                    return { ...prev, embeds: newEmbeds };
+                });
+            };
+
+            // Convert Hex Color (#ffffff) to Decimal Integer for Discord API
+            const handleColorChange = (hex) => {
+                const decimalColor = parseInt(hex.replace('#', ''), 16);
+                handleEmbedChange('color', decimalColor);
+            };
+
+            // Convert Decimal back to Hex string for the color picker input
+            const decimalToHex = (decimal) => {
+                if (!decimal) return '#000000';
+                return '#' + decimal.toString(16).padStart(6, '0');
+            };
+
+            // HTTP POST trigger to send the data directly to Discord
+            const handleSend = async () => {
+                if (!webhookUrl) {
+                    alert('Please enter a valid Discord Webhook URL.');
+                    return;
+                }
+
+                try {
+                    const response = await fetch(webhookUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+
+                    if (response.ok) {
+                        alert('Message successfully fired to Discord!');
+                    } else {
+                        const err = await response.json();
+                        alert(`Discord Error: ${err.message || response.statusText}`);
+                    }
+                } catch (error) {
+                    alert('Failed to execute fetch. Check your Webhook URL or Internet Connection.');
+                }
+            };
+
+            return (
+                <div class="flex flex-col h-screen">
+                    {/* Header Controls */}
+                    <header class="bg-[#1e1f22] p-4 flex flex-wrap gap-4 items-center justify-between border-b border-[#232428]">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl font-bold text-white tracking-wide">⚓ HookCraft</span>
+                            <span class="text-xs bg-[#5865f2] text-white px-2 py-0.5 rounded font-medium">Clone</span>
+                        </div>
+                        <div class="flex flex-1 max-w-xl gap-2 px-4">
+                            <input 
+                                type="text" 
+                                placeholder="Paste Discord Webhook URL here..." 
+                                value={webhookUrl}
+                                onChange={(e) => setWebhookUrl(e.target.value)}
+                                class="w-full bg-[#111214] border border-[#232428] rounded px-3 py-1.5 text-sm text-[#dbdee1] focus:outline-none focus:border-[#5865f2]"
+                            />
+                        </div>
+                        <button 
+                            onClick={handleSend}
+                            class="bg-[#248046] hover:bg-[#1a6535] text-white font-medium text-sm px-5 py-2 rounded transition"
+                        >
+                            Send Message
+                        </button>
+                    </header>
+
+                    {/* Main Workspace Split Screen */}
+                    <div class="flex flex-1 overflow-hidden">
+                        
+                        {/* LEFT COLUMN: Input Panels (Scrollable) */}
+                        <div class="w-1/2 bg-[#2b2d31] p-6 overflow-y-auto space-y-6 border-r border-[#232428]">
+                            <h2 class="text-lg font-semibold text-white tracking-wide">Editor Controls</h2>
+                            
+                            {/* Profile Mock Settings */}
+                            <div class="bg-[#1e1f22] p-4 rounded-md space-y-4">
+                                <h3 class="text-xs font-bold uppercase text-[#949ba4]">Webhook Override</h3>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-medium text-[#b5bac1] mb-1">Bot Username</label>
+                                        <input type="text" value={payload.username} onChange={(e) => handleTextChange('username', e.target.value)} class="w-full bg-[#313338] border border-[#1e1f22] rounded p-2 text-sm text-[#dbdee1] focus:outline-none focus:border-[#5865f2]"/>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-[#b5bac1] mb-1">Bot Avatar URL</label>
+                                        <input type="text" value={payload.avatar_url} onChange={(e) => handleTextChange('avatar_url', e.target.value)} class="w-full bg-[#313338] border border-[#1e1f22] rounded p-2 text-sm text-[#dbdee1] focus:outline-none focus:border-[#5865f2]"/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Normal Chat Content */}
+                            <div class="bg-[#1e1f22] p-4 rounded-md space-y-2">
+                                <h3 class="text-xs font-bold uppercase text-[#949ba4]">Main Body Message</h3>
+                                <textarea 
+                                    rows="3" 
+                                    value={payload.content} 
+                                    onChange={(e) => handleTextChange('content', e.target.value)}
+                                    class="w-full bg-[#313338] border border-[#1e1f22] rounded p-2 text-sm text-[#dbdee1] focus:outline-none focus:border-[#5865f2]"
+                                />
+                            </div>
+
+                            {/* Embed Settings Block */}
+                            <div class="bg-[#1e1f22] p-4 rounded-md space-y-4">
+                                <div class="flex items-center justify-between border-b border-[#313338] pb-2">
+                                    <h3 class="text-xs font-bold uppercase text-[#949ba4]">Embed Box Configurations</h3>
+                                    <input 
+                                        type="color" 
+                                        value={decimalToHex(payload.embeds[0]?.color)}
+                                        onChange={(e) => handleColorChange(e.target.value)}
+                                        class="w-8 h-8 rounded border-0 cursor-pointer bg-transparent"
+                                    />
+                                </div>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="block text-xs font-medium text-[#b5bac1] mb-1">Embed Title</label>
+                                        <input type="text" value={payload.embeds[0]?.title || ''} onChange={(e) => handleEmbedChange('title', e.target.value)} class="w-full bg-[#313338] border border-[#1e1f22] rounded p-2 text-sm text-[#dbdee1] focus:outline-none focus:border-[#5865f2]"/>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-[#b5bac1] mb-1">Embed Description</label>
+                                        <textarea rows="4" value={payload.embeds[0]?.description || ''} onChange={(e) => handleEmbedChange('description', e.target.value)} class="w-full bg-[#313338] border border-[#1e1f22] rounded p-2 text-sm text-[#dbdee1] focus:outline-none focus:border-[#5865f2]"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* RIGHT COLUMN: Real-time Visual Discord Simulation */}
+                        <div class="w-1/2 bg-[#313338] p-8 overflow-y-auto flex flex-col justify-start">
+                            <h2 class="text-xs font-bold uppercase text-[#949ba4] tracking-wider mb-4">Live Discord Client Preview</h2>
+                            
+                            {/* Simulated Discord Message Wrapper */}
+                            <div class="flex gap-4 items-start max-w-xl group">
+                                {/* Bot Avatar */}
+                                <img 
+                                    src={payload.avatar_url || "https://i.imgur.com/4M24Nqn.png"} 
+                                    alt="Avatar" 
+                                    class="w-10 h-10 rounded-full object-cover flex-shrink-0 mt-0.5"
+                                    onError={(e) => { e.target.src = "https://i.imgur.com/4M24Nqn.png" }}
+                                />
+                                
+                                {/* Message Right Box */}
+                                <div class="flex-1 space-y-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-medium text-white text-base hover:underline cursor-pointer">{payload.username || 'Webhook Bot'}</span>
+                                        <span class="bg-[#5865f2] text-white text-[10px] font-bold px-1 py-0.25 rounded uppercase flex items-center h-4 tracking-wide">✔ BOT</span>
+                                        <span class="text-xs text-[#949ba4] ml-1">Today at 12:00 PM</span>
+                                    </div>
+
+                                    {/* Main Text Content */}
+                                    {payload.content && (
+                                        <div class="text-[#dbdee1] text-sm whitespace-pre-wrap leading-relaxed">
+                                            {payload.content}
+                                        </div>
+                                    )}
+
+                                    {/* Embed Box Block */}
+                                    {payload.embeds && payload.embeds.map((embed, idx) => (
+                                        <div 
+                                            key={idx}
+                                            style={{ borderColor: decimalToHex(embed.color) }}
+                                            class="bg-[#2b2d31] rounded-md border-l-4 p-4 mt-2 max-w-[520px] space-y-2 shadow-sm"
+                                        >
+                                            {embed.title && (
+                                                <div class="text-white text-base font-semibold hover:underline cursor-pointer">
+                                                    {embed.title}
+                                                </div>
+                                            )}
+                                            {embed.description && (
+                                                <div class="text-[#dbdee1] text-sm whitespace-pre-wrap leading-relaxed">
+                                                    {embed.description}
+                                                </div>
+                                            )}
+                                            {/* Subfields Renderer Grid */}
+                                            {embed.fields && embed.fields.length > 0 && (
+                                                <div class="grid grid-cols-2 gap-4 mt-3">
+                                                    {embed.fields.map((f, i) => (
+                                                        <div key={i} class={f.inline ? "" : "col-span-2"}>
+                                                            <div class="text-white text-sm font-semibold mb-0.5">{f.name}</div>
+                                                            <div class="text-[#dbdee1] text-xs whitespace-pre-wrap">{f.value}</div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
